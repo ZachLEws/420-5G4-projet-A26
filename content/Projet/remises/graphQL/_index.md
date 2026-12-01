@@ -8,6 +8,6 @@ weight = 1
 > [!info]
 > Description du projet et de l'equipe.
 
-## La hiérarchie mémoire dans les microprocesseur généraliste.
+## GraphQL dans les applications web modernes.
 
 Par Zachary Lewis.
