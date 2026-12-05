@@ -6,8 +6,14 @@ weight = 1
 +++
 
 > [!info]
-> Description du projet et de l'equipe.
+> Projet fait Zachary L.
 
-## GraphQL dans les applications web modernes.
+## Présentation du projet.
 
-Par Zachary Lewis.
+Ce projet explore la technologie GraphQL dans les applications web modernes. Il comprend tois volets :
+
+- __Veille technologique__
+- __Notes de cours__
+- __Atelier pratique (TP)__
+
+Ces trois documents ont pour objectif D'introduire, d'expliquer, et de faire manipuler GraphQL afin de mieu comprendre la stucture des applications web modernes.

@@ -17,3 +17,5 @@ public
 
 # obsidian
 *.obsidian
+
+.devcontainer/
