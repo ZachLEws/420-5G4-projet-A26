@@ -200,3 +200,55 @@ Outil utilisé : Gemini Auto sur le Web
 > * **Résolution, performance et problème N+1 :** étudier l’exécution des résolveurs, le chargement par lots (*batching* / *DataLoader* conceptuel), la mise en cache et la livraison incrémentale (`@defer` / `@stream`).
 > * **Sécurité applicative et résilience :** mettre en pratique l’autorisation au niveau des champs/résolveurs, la limitation de profondeur et de coût des requêtes, l’usage des *trusted documents* et l’analyse des attaques par alias ou *batching*.
 > * **Architecture distribuée et fédération :** aborder la composition de plusieurs services derrière un graphe unifié et les enjeux de gouvernance de schéma.
+
+---
+
+## 3. Analyse critique
+
+L'explication donnée par le LLM est un bon point de départ pour ma recherche. La réponse explore bien tous les points demandés (Évolution, Nouveauté, Écosystème, Comparaison, Avenir et Sécurité). Par contre, elle reste assez large et ne va pas voir tous les détails.
+
+Pour avoir les informations supplémentaires et plus précises, il faut faire une recherche Google. Un point positif du LLM est qu'il a un certain contexte qui l'aide à comprendre ce qu'on veut, contrairement à Google.
+
+Avec les sources procurées par Gemini, je suis capable d'avoir toutes les informations nécessaires et même du surplus. Pour compléter ma recherche je vais devoir aller lire les sources qu'il m'a données.
+
+---
+
+## 4. Sources retenu
+
+### [GraphQL in 2026: The Complete Zero-to-Hero Guide](https://medium.com/@basukori8463/graphql-in-2026-the-complete-zero-to-hero-guide-5aed7ead1c4c)
+
+Guide d'ensemble qui retrace les bases et l'état de GraphQL en 2026. Il aide à situer le vocabulaire de base (requêtes, mutations, abonnements, résolveurs) et donne une vue rapide, mais comme il s'agit d'un billet de blog grand public, il convient de vérifier les points techniques fins auprès de la documentation officielle.
+
+### [GraphQL API Security Best Practices: A Practical 2026 Guide](https://ammune.ai/blog/graphql-api-security-best-practices)
+
+Article axé sur la sécurité pratique des API GraphQL en 2026. Il met en lumière les vulnérabilités typiques d'un point d'entrée flexible (requêtes imbriquées abusives, batching, alias, exposition de l'introspection, contrôle d'accès par champ) et les mesures de protection à appliquer côté serveur.
+
+### [GraphQL Official WebSite](https://graphql.org/)
+
+Portail officiel de la GraphQL Foundation et point d'ancrage principal pour valider les informations. On y retrouve l'apprentissage de base, les annonces officielles (dont celles liées aux spécifications et à l'évolution du portail), les bonnes pratiques de référence ainsi que l'accès aux spécifications officielless.
+
+### [What We Think the 2026 Gartner Hype Cycle Gets Right About GraphQL](https://www.apollographql.com/blog/what-we-think-the-2026-gartner-hype-cycle-gets-right-about-graphql)
+
+Billet d'Apollo commentant le positionnement de GraphQL dans le cycle de la maturité technologique en 2026. Il offre un éclairage utile sur l'adoption en entreprise, les limites perçues et les forces de GraphQL, tout en reflétant le point de vue d'un acteur majeur de l'écosystème qu'il faut vérifier avec d'autres sources.
+
+---
+
+## 5. Source réseaux sociaux
+
+### [What is GraphQL?](https://www.youtube.com/watch?v=MolF0RNVQnU)
+
+Capsule vidéo de la chaîne Microsoft Developer qui explique simplement le rôle de GraphQL comme interface de données pour le front-end. Elle illustre bien l'usage d'un point d'entrée unique, le rôle des résolveurs pour combiner plusieurs sources, la comparaison avec REST et la responsabilité du serveur pour encadrer les requêtes et la sécurité.
+
+### [GraphQL vs REST: What's the Difference and When Should You Use Each?](https://www.youtube.com/watch?v=2wz19HOyu1w)
+
+Vidéo comparative qui aide à distinguer les contextes d'usage de GraphQL et de REST. Elle permet de mieux cerner les arbitrages pratiques (récupération ciblée des données vs simplicité des ressources standardisées, mise en cache et complexité côté serveur) avant d'approfondir les cas concrets en laboratoire ou en projet.
+
+---
+
+## 6. Synthèse
+
+Cette veille technologique m'a permis de mieux comprendre ce qu'est GraphQL, comment il s'est développé et comment il se positionne en décembre 2026 au sein des architectures web modernes. Au-delà de la simple récupération de données via un point d'entrée unique, j'ai pu observer les enjeux liés à l'évolution du langage et de sa spécification HTTP, à la maturité des outils (comme les serveurs, les routeurs, la génération de code ou la livraison incrémentale) ainsi qu'aux arbitrages nécessaires face à REST.
+
+J'ai également constaté que les ressources ne se valent pas toutes : la documentation officielle et les spécifications servent de référence fiable pour vérifier les règles et les nouveautés, tandis que les articles de blog, analyses de marché et vidéos offrent des angles complémentaires plus concrets ou orientés tendances. Certains sujets reviennent d'une source à l'autre — notamment la comparaison avec REST, l'intérêt de la sélection précise des champs et les risques liés à la souplesse des requêtes — mais chacun insiste sur une facette différente : les guides d'introduction posent les bases, les articles d'éditeurs ou d'analystes éclairent l'adoption et la stratégie, et les ressources sécurité détaillent la protection du serveur.
+
+Pour la suite de ma démarche, cette veille technologique constitue une base solide pour trier l'information, repérer les points qui demandent une vérification approfondie (comme l'état exact de certaines fonctionnalités ou tendances émergentes) et sélectionner les notions les plus pertinentes à approfondir pour un contexte d'enseignement en informatique.
