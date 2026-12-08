@@ -10,7 +10,7 @@ __GraphQL__ est l'une des technologies les plus utilisé dans les applications w
 * un __langage de requête__ open source pour les API ;
 * un __environnement d'exécution__ côté backend, qui répond à ces requêtes avec les données existantes.
 
-Il est aujourd'hui utilisé par plusieurs entreprises qui mènent l'industrie, comme **Meta, AWS, GitHub et PayPal**, pour n'en nommer que quelques-unes.
+Il est aujourd'hui utilisé par plusieurs entreprises qui mènent l'industrie, comme __Meta, AWS, GitHub et PayPal__, pour n'en nommer que quelques-unes.
 
 ### 1.1 Origines
 
@@ -38,7 +38,7 @@ Avec une API classique (REST), une demande te retourne souvent l'intégralité d
 
 #### Évolution sans multiplication des versions 
 
-Dans une API classique, une modification importante entraîne souvent la création d'une nouvelle version (`/api/v1/...`, `/api/v2/...`, etc.). GraphQL repose plutôt sur un **graphe évolutif** : on ajoute de nouveaux champs et on rend progressivement obsolètes les anciens (voir la section [2.5](#25-évolution-du-schéma)).
+Dans une API classique, une modification importante entraîne souvent la création d'une nouvelle version (`/api/v1/...`, `/api/v2/...`, etc.). GraphQL repose plutôt sur un __graphe évolutif__ : on ajoute de nouveaux champs et on rend progressivement obsolètes les anciens (voir la section [2.4](#24-évolution-du-schéma)).
 
 #### Un seul appel, exactement les champs voulus
 
@@ -79,11 +79,11 @@ query {
 
 ### 1.3 Architecture générale et transport HTTP
 
-Une API GraphQL repose sur **3 piliers** :
+Une API GraphQL repose sur __3 piliers__ :
 
-1. **Un point d'entrée unique** qui reçoit les opérations formulées par le client.
-2. **Un contrat fortement typé** (le schéma) qui définit précisément les données exposées et les opérations possibles.
-3. **Un moteur d'exécution** qui valide la requête contre le schéma, puis appelle les fonctions de résolution (*resolvers*) correspondantes.
+1. __Un point d'entrée unique__ qui reçoit les opérations formulées par le client.
+2. __Un contrat fortement typé__ (le schéma) qui définit précisément les données exposées et les opérations possibles.
+3. __Un moteur d'exécution__ qui valide la requête contre le schéma, puis appelle les fonctions de résolution (*resolvers*) correspondantes.
 
 ### 1.4 Transport HTTP
 
@@ -109,11 +109,11 @@ Les réponses utilisent le type MIME `application/graphql-response+json` ou `app
 
 ## 2. Modélisation et langage de définition de schéma (SDL)
 
-Le **SDL** (*Schema Definition Language*) permet de décrire le contrat de l'API indépendamment du langage de programmation utilisé par le serveur.
+Le __SDL__ (*Schema Definition Language*) permet de décrire le contrat de l'API indépendamment du langage de programmation utilisé par le serveur.
 
 ### 2.1 Types scalaires
 
-GraphQL définit **5 types scalaires** intégrés :
+GraphQL définit __5 types scalaires__ intégrés :
 
 | Type | Description |
 |------|-------------|
@@ -141,7 +141,7 @@ type Utilisateur {
 
 #### Nullabilité et listes
 
-Par défaut, tout champ peut être `null`. Le `!` signifie qu'un champ est **non nullable**.
+Par défaut, tout champ peut être `null`. Le `!` signifie qu'un champ est __non nullable__.
 
 | Déclaration | La liste peut être `null` ? | Un élément peut être `null` ? |
 |-------------|:---:|:---:|
@@ -182,9 +182,9 @@ union ResultatRecherche = Utilisateur | Article
 ```
 
 > [!tip]
-> **Interface ou union ?** Utilisez une `interface` quand les types partagent des champs (ex. `id` et `titre`). Utilisez une `union` quand ils n'ont rien en commun mais peuvent apparaître au même endroit (ex. un résultat de recherche).
+> __Interface ou union ?__ Utilisez une `interface` quand les types partagent des champs (ex. `id` et `titre`). Utilisez une `union` quand ils n'ont rien en commun mais peuvent apparaître au même endroit (ex. un résultat de recherche).
 
-### 2.3 Types d'entrée
+### 2.4 Types d'entrée
 
 Les paramètres complexes d'une requête ou d'une mutation utilisent le mot-clé `input` (et non `type`, car un type objet peut contenir des arguments ou des cycles incompatibles avec une entrée JSON) :
 
@@ -197,7 +197,7 @@ input CreationArticleInput{
 ```
 
 > [!tip]
-> La directive `@oneOf` permet de définir un type d'entrée polymorphe où **exactement un** des champs doit être fourni (par exemple rechercher un utilisateur soit par `id`, soit par `courriel`, mais pas les deux) :
+> La directive `@oneOf` permet de définir un type d'entrée polymorphe où __exactement un__ des champs doit être fourni (par exemple rechercher un utilisateur soit par `id`, soit par `courriel`, mais pas les deux) :
 >
 > ```graphql
 > input CritereUtilisateur @oneOf {
@@ -208,31 +208,6 @@ input CreationArticleInput{
 >
 > Les champs d'un type `@oneOf` doivent être nullables.
 
-### 2.4 Types racines : Query, Mutation et Subscription
-
-Les types racines sont les **points d'entrée** du schéma : tout ce qu'un client peut demander part de l'un d'eux.
-
-| Type racine | Rôle | Exemple |
-|-------------|------|---------|
-| `Query` | Lire des données | Obtenir un utilisateur |
-| `Mutation` | Modifier des données | Créer un article |
-| `Subscription` | Recevoir des données en continu | Être notifié à la publication d'un article |
-
-```graphql
-type Query {
-  utilisateur(id: ID!): Utilisateur
-  trouverUtilisateur(critere: CritereUtilisateur!): Utilisateur
-  rechercher(terme: String!): [ResultatRecherche!]!
-}
-
-type Mutation {
-  creerArticle(input: CreationArticleInput!): Article!
-}
-
-type Subscription {
-  articlePublie: Article!
-}
-```
 
 ### 2.5 Évolution du schéma
 
@@ -251,15 +226,243 @@ Les clients existants continuent de fonctionner, et les outils (ex. l'éditeur d
 
 ## 3. Opérations clientes et écriture de requêtes
 
-### 3.1 Requêtes
+Le client communique avec l'API en envoyant des __opérations__. GraphQL en distingue trois types, chacune correspondant à un type racine du schéma: 
 
-### 3.2 Fragments
+| Opération | Rôle | Type racine |
+|-----------|------|-------------|
+| `query` | Lecture | `Query` |
+| `mutation` | Écriture | `Mutation` |
+| `subscription` | Temps réel | `Subscription` |
 
-### 3.3 Mutations
+### 3.1 Anatomie d'une requête
 
-### 3.4 Abonnements
+Une requête décrit __exactement la structure JSON attendue en retour__ : la réponse a la même forme que la requête.
 
-### 3.5 Introspection
+```graphql
+query ObtenirUtilisateur {
+  utilisateur(id: "42") {
+    nom
+    articles {
+      titre
+    }
+  }
+}
+```
+
+| Élément | Exemple | Rôle |
+|---------|---------|------|
+| Type d'opération | `query` | Indique s'il s'agit d'une lecture, d'une écriture ou d'un abonnement |
+| Nom de l'opération | `ObtenirUtilisateur` | Facultatif, mais recommandé (débogage, journaux, `operationName`) |
+| Champ racine | `utilisateur` | Point d'entrée, défini dans le type `Query` |
+| Argument | `(id: "42")` | Paramètre du champ |
+| Ensemble de sélection | `{ nom articles { titre } }` | Les champs demandés, imbriqués autant que nécessaire |
+
+> [!info]
+> Un champ ne peut recevoir des arguments que si le schéma les déclare :
+>
+> ```graphql
+> type Utilisateur {
+>   articles(premier: Int = 10): [Article!]!
+> }
+> ```
+
+### 3.2 Variables
+
+Plutôt que d'écrire les valeurs directement dans le texte de la requête, on les déclare comme __variables__ :
+
+```graphql
+query ObtenirTableauDeBord($idProf: ID!, $limite: Int = 5) {
+  enseignant: utilisateur(id: $idProf) {
+    nom
+    articles(premier: $limite) {
+      id
+      titre
+    }
+  }
+}
+```
+
+Les valeurs sont envoyées séparément, dans le champ `variables` du corps JSON (voir la section [1.4](#14-transport-http)) :
+
+```json
+{
+  "query": "query ObtenirTableauDeBord($idProf: ID!, $limite: Int = 5) { ... }",
+  "variables": { "idProf": "u-17" }
+}
+```
+
+Les variables :
+
+- évitent la __concaténation de chaînes__ côté client ;
+- préviennent les __injections__ ;
+- facilitent la __mise en cache__ (le texte de la requête reste identique d'un appel à l'autre) ;
+- ont un __type__ obligatoire (`$idProf: ID!`) et peuvent avoir une __valeur par défaut__ (`$limite: Int = 5`).
+
+### 3.3 Alias
+
+Les __alias__ (ex. `enseignant:`) renomment un champ dans la réponse. Ils permettent d'interroger le __même champ plusieurs fois avec des arguments différents__ dans une seule requête :
+
+```graphql
+query {
+  enseignant: utilisateur(id: "u-17") {
+    nom
+  }
+  etudiantVedette: utilisateur(id: "u-102") {
+    nom
+  }
+}
+```
+
+```json
+{
+  "data": {
+    "enseignant": { "nom": "Marie Gagnon" },
+    "etudiantVedette": { "nom": "Karim Haddad" }
+  }
+}
+```
+
+> [!warning]
+> Sans alias, ces deux sélections de `utilisateur` entreraient en conflit, car elles produiraient la même clé dans la réponse.
+
+### 3.4 Fragments
+
+Les fragments permettent de __réutiliser des sélections de champs__ et d'interroger des __types spécifiques__ au sein d'une interface ou d'une union.
+
+#### Fragments nommés
+
+Un fragment nommé est déclaré une fois, puis réutilisé avec l'opérateur de décomposition (`...`) :
+
+```graphql
+fragment InfosBaseUtilisateur on Utilisateur {
+  id
+  nom
+}
+```
+
+#### Fragments en ligne
+
+Un fragment en ligne (`... on Type`) applique une sélection seulement si l'objet retourné est du type indiqué. C'est indispensable pour les champs qui retournent une __union__ ou une __interface__ (comme `ResultatRecherche`, voir la section [2.3](#23-énumérations-interfaces-et-unions)) :
+
+```graphql
+query Recherche($terme: String!) {
+  rechercher(terme: $terme) {
+    __typename
+    ... on Utilisateur {
+      ...InfosBaseUtilisateur
+    }
+    ... on Article {
+      id
+      titre
+    }
+  }
+}
+```
+
+> [!tip]
+> Le méta-champ `__typename` retourne le nom du type de chaque objet. Le client s'en sert pour savoir s'il a reçu un `Utilisateur` ou un `Article`.
+
+### 3.5 Directives `@include` et `@skip`
+
+Deux directives intégrées permettent d'inclure ou d'exclure un champ selon une variable booléenne :
+
+```graphql
+query Profil($id: ID!, $avecArticles: Boolean!) {
+  utilisateur(id: $id) {
+    nom
+    articles @include(if: $avecArticles) {
+      titre
+    }
+  }
+}
+```
+
+- `@include(if: true)` : le champ est inclus seulement si la condition est vraie.
+- `@skip(if: true)` : le champ est ignoré si la condition est vraie.
+
+### 3.6 Mutations
+
+Une mutation __modifie les données__ dans le backend :
+
+```graphql
+mutation PublierArticle($input: CreationArticleInput!) {
+  creerArticle(input: $input) {
+    id
+    titre
+    auteur {
+      nom
+    }
+  }
+}
+```
+
+```json
+{
+  "input": {
+    "titre": "Découvrir GraphQL",
+    "corps": "GraphQL est un langage de requête...",
+    "auteurId": "u-17"
+  }
+}
+```
+
+Deux points à retenir :
+
+- __Exécution séquentielle.__ Les champs racines d'une `Query` peuvent être résolus en parallèle, alors que ceux d'une `Mutation` sont exécutés __l'un après l'autre__, dans l'ordre, afin d'éviter les conflits d'état.
+- __Retour de l'entité modifiée.__ Une mutation retourne généralement l'objet créé ou modifié. Le client peut ainsi mettre à jour son cache immédiatement, sans refaire de requête.
+
+### 3.7 Abonnements
+
+Les abonnements permettent au serveur de __pousser des événements__ vers le client (notifications, suivi en direct) :
+
+```graphql
+subscription SurveillerArticles {
+  articlePublie {
+    id
+    titre
+    auteur {
+      nom
+    }
+  }
+}
+```
+
+Contrairement à une requête ou à une mutation, qui produisent __une seule réponse__, un abonnement produit __une réponse à chaque événement__, tant que la connexion reste ouverte.
+
+Cela repose sur une __connexion persistante__, par exemple __WebSockets__ ou __Server-Sent Events__ (SSE).
+
+> [!info]
+> Le choix du protocole de transport n'est pas défini par la spécification GraphQL elle-même : il dépend de l'implémentation du serveur et du client. Une opération `subscription` ne doit contenir qu'un seul champ racine.
+
+### 3.8 Introspection
+
+GraphQL intègre des __méta-champs__ qui permettent à un client ou à un outil (comme GraphiQL) d'interroger __le schéma lui-même__ :
+
+| Méta-champ | Rôle |
+|------------|------|
+| `__schema` | Décrit l'ensemble du schéma (types, directives, types racines) |
+| `__type(name: "...")` | Décrit un type précis |
+| `__typename` | Retourne le nom du type de l'objet courant (utilisable partout) |
+
+```graphql
+{
+  __type(name: "Utilisateur") {
+    name
+    fields {
+      name
+      type {
+        name
+        kind
+      }
+    }
+  }
+}
+```
+
+C'est ce qui rend possibles l'__autocomplétion__ et la __documentation auto-générée__ en développement.
+
+> [!warning]
+> L'introspection est souvent désactivée en production, car elle révèle toute la structure de l'API à qui l'interroge.
 
 ---
 
