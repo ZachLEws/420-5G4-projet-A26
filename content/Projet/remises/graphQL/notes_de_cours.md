@@ -470,11 +470,144 @@ C'est ce qui rend possibles l'__autocomplétion__ et la __documentation auto-gé
 
 ### 4.1 Approches de conception
 
+Il existe deux grandes approches afin de construire un serveur GraphQL :
+
+| | __Schema-first__ | __Code-first__ |
+|---|---|---|
+| Point de départ | Des fichiers `.graphql` écrits en SDL | Des classes, types ou décorateurs du code serveur |
+| Schéma SDL | Écrit à la main | Généré automatiquement |
+| Résolveurs | Associés ensuite à chaque champ | Définis avec les types |
+| Avantage | Favorise la discussion autour du __contrat d'API__ avant l'implémentation | Une seule source de vérité, sans duplication entre le schéma et le code |
+
+- __Schema-first :__ l'équipe de développement rédige d'abord le schéma (voir la section [2](#2-modélisation-et-langage-de-définition-de-schéma-sdl)), puis associe des fonctions de résolution à chaque champ. Cette approche est recommandée dans la documentation officielle de GraphQL.
+- __Code-first :__ le schéma est dérivé du code. Plusieurs bibliothèques fonctionnent ainsi (par exemple NestJS ou Pothos en TypeScript, et Strawberry en Python).
+
 ### 4.2 Cycle de vie d'une requête
+
+Lorsqu'un sergeur reçoit une requête, il exécute __trois étapes__ : 
+
+1. __Analyse syntaxique (_Parsing_)__ : transformation du texte en arbre syntaxique abstrait (AST). Une erreur de syntaxe est détectée ici.
+2. __Validation__ : vérification que la requête respecte le schéma (les champs existent, les types, les arguments et les fragments sont corrects).
+3. __Exécution__ : parcours de l'arbre et appel des résolveurs.
+
+> [!info]
+> Si l'analyse ou la validation échoue, __aucun résolveur n'est appelé__ : le serveur retourne directement des erreurs. C'est pourquoi le typage fort du schéma protège le backend contre les requêtes invalides.
 
 ### 4.3 Résolveurs
 
-### 4.4 Agrégation de sources de données
+Un __résolveur__ est la fonction qui retourne la valeur d'un champ. Chaque résolveur reçoit __quatre paramètres standards__ :
+
+| Paramètre | Contenu |
+|-----------|---------|
+| `parent` | Résultat du résolveur du champ parent |
+| `args` | Arguments passés au champ dans la requête |
+| `context` | Objet partagé par tous les résolveurs d'une même requête (connexion à la base de données, utilisateur authentifié, etc.) |
+| `info` | Informations techniques sur l'exécution et l'AST (utile pour optimiser les requêtes SQL) |
+
+```javascript
+const resolvers = {
+  Query: {
+    utilisateur: (parent, args, context, info) => {
+      return context.db.utilisateurs.findById(args.id);
+    },
+  },
+  Utilisateur: {
+    articles: (parent, args, context) => {
+      // 'parent' contient l'objet Utilisateur retourné au niveau supérieur
+      return context.db.articles.findByAuteurId(parent.id, args.premier);
+    },
+  },
+};
+```
+
+> [!tip]
+> Un résolveur peut retourner une valeur directe ou une __promesse__ (`async`). Le moteur d'exécution attend le résultat avant de passer au niveau suivant.
+
+#### Résolveurs par défaut
+
+On n'écrit pas un résolveur pour chaque champ. Si aucun résolveur n'est défini, le moteur lit simplement la __propriété du même nom__ sur l'objet `parent`. Dans l'exemple ci-dessus, `Utilisateur.nom` et `Article.titre` n'ont pas besoin de résolveur : seuls les champs qui demandent de la logique ou un accès à une autre source de données en ont un.
+
+#### Agrégation de sources
+
+Un avantage majeur des résolveurs est l'__agrégation__ : chaque champ peut provenir d'une source différente. Par exemple, `utilisateur` peut venir d'une base MySQL, alors que `articles` interroge une API REST interne, de façon __transparente pour le client__.
+
+### 4.4 Exécution pas à pas
+
+Prenons cette requête :
+
+```graphql
+{
+  utilisateur(id: "42") {
+    nom
+    articles {
+      titre
+    }
+  }
+}
+```
+
+Le moteur parcourt l'arbre de haut en bas :
+
+1. `Query.utilisateur` est appelé avec `args.id = "42"` et retourne un objet `Utilisateur`.
+2. Pour cet objet, `nom` (résolveur par défaut) et `Utilisateur.articles` sont résolus. Le `parent` de `articles` est l'objet de l'étape 1.
+3. Pour __chaque__ `Article` retourné, `titre` est résolu (résolveur par défaut).
+
+### 4.5 Le problème N+1 et DataLoader
+
+Le fonctionnement par champ a un piège. Imaginons une requête qui retourne __N utilisateurs__ avec leurs articles : le résolveur `Utilisateur.articles` est appelé __une fois par utilisateur__, ce qui donne :
+
+- __1__ requête pour obtenir la liste des utilisateurs ;
+- __N__ requêtes pour obtenir les articles de chacun.
+
+C'est le __problème N+1__. Il peut faire exploser le nombre d'accès à la base de données.
+
+> [!info]
+> Cet exemple est illustratif : notre schéma n'a pas de champ retournant une liste d'utilisateurs.
+
+La solution classique est le __batching__ : regrouper les appels faits pendant le même cycle d'exécution en un seul. L'outil le plus courant est __DataLoader__ :
+
+```javascript
+const DataLoader = require('dataloader');
+
+// Appelé UNE fois avec tous les identifiants collectés
+const chargeurArticles = new DataLoader(async (idsAuteurs) => {
+  const articles = await db.articles.findByAuteurIds(idsAuteurs);
+  // Doit retourner un résultat par identifiant, dans le même ordre
+  return idsAuteurs.map((id) => articles.filter((a) => a.auteurId === id));
+});
+
+const resolvers = {
+  Utilisateur: {
+    articles: (parent, args, context) =>
+      context.chargeurs.articlesParAuteur.load(parent.id),
+  },
+};
+```
+
+> [!warning]
+> Il faut créer les chargeurs __à chaque requête__ (dans le `context`), et non une seule fois pour tout le serveur. Sinon, le cache interne pourrait servir des données d'un utilisateur à un autre.
+
+### 4.6 Erreurs et nullabilité
+
+Si un résolveur échoue, GraphQL __ne fait pas échouer toute la réponse__ : l'erreur est ajoutée au tableau `errors`, et le champ concerné vaut `null`.
+
+Le `!` du schéma (voir la section [2.2](#22-types-objets)) a alors un effet important : un champ __non nullable__ ne peut pas valoir `null`, alors l'erreur __remonte__ jusqu'au premier parent nullable, qui devient `null` à sa place.
+
+Par exemple, si le résolveur de `courriel: String!` échoue :
+
+```json
+{
+  "data": { "utilisateur": null },
+  "errors": [
+    {
+      "message": "Impossible de lire le courriel",
+      "path": ["utilisateur", "courriel"]
+    }
+  ]
+}
+```
+
+Ici, `utilisateur` est nullable : c'est lui qui devient `null`, et non seulement `courriel`.
 
 ---
 
