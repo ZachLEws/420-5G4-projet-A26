@@ -613,11 +613,138 @@ Ici, `utilisateur` est nullable : c'est lui qui devient `null`, et non seulement
 
 ## 5. Consommation côté client et outillage
 
-### 5.1 Appels réseau et clients
+### 5.1 Appels directs
 
-### 5.2 Typage et génération de code
+Une requête GraphQL n'est qu'une __requête HTTP classique__ (voir la section [1.4](#14-transport-http)). On peut donc l'exécuter sans aucune bibliothèque spécialisée, avec `fetch` :
 
-### 5.3 Outils d'exploration et de test
+```javascript
+const response = await fetch('/graphql', {
+  method: 'POST',
+  headers: {'Content-Type': 'application/json'},
+  body: JSON.stringify({
+    quey: 'query($id: ID!) {utilisateur(id: $id) {nom}}',
+    variables: {id: 'u-102'},
+  }),
+});
+
+const {data, errors} = await response.json();
+```
+
+Il faut gérer __deux niveaux d'erreurs__ :
+
+| Niveau | Comment le détecter | Exemple |
+|--------|---------------------|---------|
+| __HTTP / réseau__ | `response.ok` est faux, ou `fetch` lance une exception | Serveur injoignable, erreur 500 |
+| __GraphQL__ | Le tableau `errors` est présent dans le JSON | Un résolveur a échoué (voir la section [4.6](#46-erreurs-et-nullabilité)) |
+
+> [!warning]
+> Selon le serveur et le type de réponse, une erreur GraphQL peut arriver avec un code HTTP `200`. Il ne suffit donc pas de vérifier `response.ok` : il faut aussi regarder `errors`. De plus, `data` et `errors` peuvent être présents __en même temps__ (résultat partiel).
+
+### 5.2 Clients spécialisés
+
+Pour une vraie application, on utilise généralement un __client GraphQL__. Il s'occupe de la partie répétitive et ajoute des fonctionnalités que `fetch` n'offre pas :
+
+- l'envoi des requêtes et la gestion des états (__chargement__, __erreur__, __succès__) ;
+- un __cache côté client__ ;
+- la mise à jour de l'interface après une mutation ;
+- l'intégration avec le framework front-end (hooks React, par exemple).
+
+| Client | Particularités |
+|--------|----------------|
+| __Apollo Client__ | Très répandu, cache normalisé, riche écosystème |
+| __urql__ | Plus léger et modulaire, extensible par des échangeurs (*exchanges*) |
+| __Relay__ | Développé par Meta, très performant, impose des conventions strictes sur le schéma et les requêtes |
+| __graphql-request__ | Client minimal : simplifie l'appel HTTP sans cache |
+
+#### Le cache normalisé
+
+Un cache __normalisé__ ne stocke pas les réponses telles quelles. Il les découpe en objets, chacun identifié par une clé construite avec son `__typename` et son `id` (par exemple `Utilisateur:42`). Si deux requêtes différentes retournent le même utilisateur, il n'existe qu'__une seule copie__ en cache.
+
+C'est ce qui explique deux conseils vus plus tôt :
+
+- demander `id` et `__typename` dans les sélections (voir la section [3.4](#34-fragments)) ;
+- faire retourner à une mutation l'objet modifié (voir la section [3.6](#36-mutations)) : le client met alors à jour l'objet en cache, et __toute l'interface qui l'affiche se rafraîchit__ sans nouvelle requête.
+
+> [!info]
+> Les clients ajoutent généralement `__typename` automatiquement aux requêtes. L'`id` doit toutefois être demandé explicitement.
+
+### 5.3 `fetch` ou client spécialisé ?
+
+| | `fetch` | Client spécialisé |
+|---|---|---|
+| Dépendance à ajouter | Aucune | Oui |
+| Cache | À écrire soi-même | Intégré |
+| États de chargement et d'erreur | À gérer manuellement | Fournis |
+| Adapté à | Un script, un test, une petite application | Une application avec beaucoup d'écrans et de données partagées |
+
+### 5.4 Génération de code
+
+Des outils comme __GraphQL Code Generator__ lisent le __schéma du serveur__ et les __requêtes du front-end__, puis génèrent automatiquement des __descriptions de types__ correspondantes. En JavaScript, ces types ne sont jamais exécutés : ils servent à l'__éditeur__ (VS Code, par exemple) pour offrir l'__autocomplétion__ et signaler des erreurs. On les utilise grâce aux commentaires __JSDoc__. Ces types sont surtout utilisé pour le TypeScript.
+
+Une configuration minimale, dans un fichier `codegen.js` à la racine du projet :
+
+```javascript
+/__ @type {import('@graphql-codegen/cli').CodegenConfig} */
+const config = {
+  schema: 'http://localhost:4000/graphql',
+  documents: ['src/__/*.graphql'],
+  generates: {
+    './src/gql/types.ts': {
+      plugins: ['typescript', 'typescript-operations'],
+    },
+  },
+};
+
+module.exports = config;
+```
+
+> [!info]
+> Le fichier généré (`types.ts`) ne contient que des descriptions de types : le code de l'application reste __100 % JavaScript__. Il suffit de ne pas l'importer au moment de l'exécution, seulement dans des commentaires JSDoc.
+
+Pour une requête `ObtenirUtilisateur` qui demande uniquement `nom`, le type généré contient __exactement les champs demandés__, et rien de plus. On s'en sert ainsi :
+
+```javascript
+// @ts-check
+
+/__
+ * @typedef {import('./gql/types').ObtenirUtilisateurQuery} ObtenirUtilisateurQuery
+ */
+
+/__ @param {ObtenirUtilisateurQuery} data */
+function afficherNom(data) {
+  // L'éditeur propose "nom" et avertit si on écrit un champ qui n'existe pas
+  console.log(data.utilisateur?.nom);
+}
+```
+
+> [!tip]
+> Le commentaire `// @ts-check` en haut d'un fichier `.js` demande à VS Code de vérifier les types, même sans TypeScript. Le nom exact des types générés (ici `ObtenirUtilisateurQuery`) dépend de la configuration.
+
+Les avantages :
+
+- les types restent __synchronisés avec le schéma__ : si un champ change, l'éditeur signale les erreurs ;
+- plus besoin de décrire les structures de données à la main ;
+- la nullabilité du schéma (`!`) se retrouve dans les types, ce qui rappelle d'utiliser `?.` quand un champ peut être `null`.
+
+> [!info]
+> Pour valider les requêtes __sans types__, il existe aussi des règles ESLint dédiées à GraphQL (par exemple `@graphql-eslint/eslint-plugin`) qui vérifient les requêtes écrites dans le code contre le schéma.
+
+### 5.5 Outils de test et de débogage
+
+| Outil | Usage |
+|-------|-------|
+| __GraphiQL__ | Éditeur de requêtes dans le navigateur, avec autocomplétion et documentation |
+| __Postman__ | Tester des requêtes GraphQL en plus d'autres types d'API |
+| __Insomnia__ | Même usage, avec un focus sur les requêtes et les variables |
+
+Ces outils permettent de :
+
+- __explorer le schéma__ (grâce à l'introspection, voir la section [3.8](#38-introspection)) ;
+- __tester des requêtes__ et leurs __variables__ ;
+- __inspecter les en-têtes__ envoyés et reçus (authentification, type de contenu).
+
+> [!info]
+> Si l'introspection est désactivée en production, ces outils ne pourront plus charger le schéma automatiquement. On les utilise alors surtout en développement.
 
 ---
 
